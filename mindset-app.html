@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1b7a6b">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://angry-bird-2776f.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com https://127.0.0.1:* http://127.0.0.1:*; frame-src https://www.gstatic.com; object-src 'none';">
+    <meta name="description" content="Mindset - Track and manage your emotions with real-time cloud sync">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mindset">
+    <meta name="msapplication-TileColor" content="#1b7a6b">
+    <meta name="msapplication-config" content="browserconfig.xml">
+    <meta name="application-name" content="Mindset">
+    
+    <!-- Standard Icons -->
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="shortcut icon" href="./icon-192.png">
+    
+    <!-- Apple Icons - CRITICAL for iOS -->
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <title>Mindset - Emotion Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1b7a6b;
+            --primary-dark: #0d5a4a;
+            --primary-light: #2ba399;
+            --secondary: #4db8aa;
+            --accent: #26c485;
+            --neutral-dark: #0f3a35;
+            --neutral-light: #f0faf8;
+            --text-primary: #0f3a35;
+            --text-secondary: #558b84;
+            --border: #c5e1dd;
+            --success: #26c485;
+            --warning: #f39c12;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+        html, body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--neutral-light);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, #f0faf8 0%, #e8f5f1 100%);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(27, 122, 107, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .header h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            position: relative;
+            z-index: 1;
+            letter-spacing: 0.3px;
+        }
+
+        .bird-icon {
+            display: inline-block;
+            animation: breathe 3s ease-in-out infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; }
+            50% { transform: scale(1.08) rotate(1deg); opacity: 1; }
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            padding-bottom: 120px;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Dashboard */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(27, 122, 107, 0.08);
+            border-left: 4px solid var(--secondary);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(27, 122, 107, 0.12);
+        }
+
+        .stat-card h3 {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.75rem;
+            font-weight: 500;
+        }
+
+        .stat-card .number {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .insight-section {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--neutral-light) 0%, #e8f5f1 100%);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border-left: 4px solid var(--accent);
+            box-shadow: 0 2px 8px rgba(27, 122, 107, 0.08);
+        }
+
+        .insight-section h2 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .insight-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .insight-item:last-child {
+            border-bottom: none;
+        }
+
+        .insight-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .insight-value {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* Entry Form */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 0.85rem;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .emotion-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .emotion-btn {
+            padding: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            font-size: 2rem;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            text-align: center;
+        }
+
+        .emotion-btn:hover {
+            border-color: var(--secondary);
+            background: rgba(43, 163, 153, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .emotion-btn.selected {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, rgba(27, 122, 107, 0.1) 0%, rgba(75, 184, 170, 0.1) 100%);
+            box-shadow: 0 4px 12px rgba(27, 122, 107, 0.15);
+        }
+
+        .emotion-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Fredoka', sans-serif;
+            margin-top: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(27, 122, 107, 0.2);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        /* History */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .history-card {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(27, 122, 107, 0.08);
+            border-left: 5px solid var(--secondary);
+            transition: all 0.2s;
+        }
+
+        .history-card:hover {
+            box-shadow: 0 4px 12px rgba(27, 122, 107, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+
+        .emotion-badge {
+            display: inline-block;
+            font-size: 1.5rem;
+            padding: 0.25rem 0.5rem;
+            background: rgba(211, 47, 47, 0.1);
+            border-radius: 8px;
+        }
+
+        .history-date {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .history-detail {
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+        }
+
+        .history-label {
+            color: var(--text-secondary);
+            font-weight: 600;
+            display: inline-block;
+            width: 80px;
+        }
+
+        .delete-btn {
+            background: #ffebee;
+            color: var(--primary);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .edit-btn {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .edit-btn:hover {
+            background: #1976d2;
+            color: white;
+        }
+
+        /* Tabs Navigation */
+        .tab-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 2px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            background: white;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+            border-radius: 0 0 4px 4px;
+        }
+
+        .tab-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 1.5rem;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.8rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(27, 122, 107, 0.25);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 99;
+        }
+
+        .fab.show {
+            display: flex;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(27, 122, 107, 0.3);
+        }
+
+        .fab:active {
+            transform: scale(0.95);
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(200px);
+            background: var(--primary);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+            font-weight: 600;
+            z-index: 200;
+            transition: transform 0.3s ease;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .emotion-selector {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .stat-card .number {
+                font-size: 2rem;
+            }
+
+            .tab-nav {
+                padding-bottom: max(1rem, env(safe-area-inset-bottom));
+            }
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header" style="display: flex; align-items: center; gap: 20px; padding: 10px 20px;">
+        <img src="./meditation-person.png" alt="Meditation Person" style="width: 120px; height: auto; flex-shrink: 0;">
+        <h1 style="font-size: 48px; font-weight: 700; color: white; margin: 0; letter-spacing: 1px; font-family: Fredoka, Arial, sans-serif;">Mindset</h1>
+    </div>
+
+    <div class="container">
+        <div class="content">
+            <!-- Dashboard Tab -->
+            <div class="tab-content active" id="dashboard">
+                <!-- Charts will be dynamically inserted here -->
+            </div>
+
+            <!-- Entry Form Tab -->
+            <div class="tab-content" id="entry">
+                <div style="max-width: 600px; margin: 0 auto;">
+                    <h2 style="font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; font-size: 1.5rem;" id="entryFormTitle">Log Your Emotion</h2>
+                    
+                    <div class="form-group">
+                        <label>How are you feeling?</label>
+                        <select id="entryFeeling" required style="width: 100%; padding: 0.75rem; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem;">
+                            <option value="">Select a feeling...</option>
+                            <option value="Happy">😊 Happy</option>
+                            <option value="Fun">🎉 Fun</option>
+                            <option value="Peaceful">🧘 Peaceful</option>
+                            <option value="Joy">✨ Joy</option>
+                            <option value="Frustrated">😤 Frustrated</option>
+                            <option value="Angry">😠 Angry</option>
+                            <option value="Stressed">😟 Stressed</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Date & Time</label>
+                        <input type="datetime-local" id="entryDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Person</label>
+                        <input type="text" id="entryPerson" placeholder="Who are you with? (e.g., Mom, Friend, Colleague)" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Location</label>
+                        <select id="entryLocation" required style="width: 100%; padding: 0.75rem; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem;">
+                            <option value="">Select a location...</option>
+                            <option value="Kilpauk">Kilpauk</option>
+                            <option value="Krishnapuram">Krishnapuram</option>
+                            <option value="ManavalaNagar">ManavalaNagar</option>
+                            <option value="Other">Other (specify)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="otherLocationGroup" style="display: none;">
+                        <label>Specify Location</label>
+                        <input type="text" id="entryOtherLocation" placeholder="Enter location">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Root Cause</label>
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                            <select id="entryRootCause" required style="flex: 1; padding: 0.75rem; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem;">
+                                <option value="">Select root cause...</option>
+                                <option value="Work stress">Work stress</option>
+                                <option value="Family issue">Family issue</option>
+                                <option value="Health concern">Health concern</option>
+                                <option value="Relationship problem">Relationship problem</option>
+                                <option value="Financial worry">Financial worry</option>
+                                <option value="Personal conflict">Personal conflict</option>
+                                <option value="Miscommunication">Miscommunication</option>
+                                <option value="Lack of sleep">Lack of sleep</option>
+                                <option value="Add custom">➕ Add custom...</option>
+                            </select>
+                            <button type="button" onclick="toggleRootCauseCustom()" style="padding: 0.75rem 1rem; background: var(--secondary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">✏️ Edit</button>
+                        </div>
+                        <div id="rootCauseCustomGroup" style="display: none; margin-bottom: 0.5rem;">
+                            <input type="text" id="rootCauseCustom" placeholder="Enter custom root cause...">
+                            <small style="color: var(--text-secondary); margin-top: 0.3rem; display: block;">This will be saved for future use</small>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Solution / Action</label>
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                            <select id="entrySolution" required style="flex: 1; padding: 0.75rem; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem;">
+                                <option value="">Select solution...</option>
+                                <option value="Take a break">Take a break</option>
+                                <option value="Talk to someone">Talk to someone</option>
+                                <option value="Exercise">Exercise</option>
+                                <option value="Meditation">Meditation</option>
+                                <option value="Write it down">Write it down</option>
+                                <option value="Take deep breaths">Take deep breaths</option>
+                                <option value="Do something enjoyable">Do something enjoyable</option>
+                                <option value="Sleep it off">Sleep it off</option>
+                                <option value="Seek professional help">Seek professional help</option>
+                                <option value="Add custom">➕ Add custom...</option>
+                            </select>
+                            <button type="button" onclick="toggleSolutionCustom()" style="padding: 0.75rem 1rem; background: var(--secondary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">✏️ Edit</button>
+                        </div>
+                        <div id="solutionCustomGroup" style="display: none; margin-bottom: 0.5rem;">
+                            <input type="text" id="solutionCustom" placeholder="Enter custom solution...">
+                            <small style="color: var(--text-secondary); margin-top: 0.3rem; display: block;">This will be saved for future use</small>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Comments (Optional)</label>
+                        <textarea id="entryComments" placeholder="Add any additional notes or details about this emotion..." style="width: 100%; padding: 0.75rem; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem; font-family: inherit; resize: vertical; min-height: 80px;"></textarea>
+                    </div>
+
+                    <button class="submit-btn" id="submitBtn">Save Entry</button>
+                    <button class="submit-btn" id="cancelEditBtn" style="background: var(--text-secondary); display: none; margin-top: -0.5rem;">Cancel Edit</button>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div class="tab-content" id="history">
+                <h2 style="font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; font-size: 1.5rem;">Emotion History</h2>
+                <div class="history-list" id="historyList">
+                    <div class="empty-state">
+                        <div class="empty-icon">📚</div>
+                        <div class="empty-text">No entries yet</div>
+                        <div style="font-size: 0.9rem; color: var(--text-secondary);">Start logging your emotions to see them here</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <button class="fab" id="fab">+</button>
+
+    <!-- Tab Navigation -->
+    <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="dashboard">
+            <span class="tab-icon">📊</span>
+            <span>Dashboard</span>
+        </button>
+        <button class="tab-btn" data-tab="entry">
+            <span class="tab-icon">✍️</span>
+            <span>New Entry</span>
+        </button>
+        <button class="tab-btn" data-tab="history">
+            <span class="tab-icon">📖</span>
+            <span>History</span>
+        </button>
+    </nav>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Debug Panel (Hidden by default) -->
+    <div id="debugPanel" style="position: fixed; bottom: 80px; left: 0; right: 0; background: #1a1a1a; color: #00ff00; padding: 1rem; font-family: monospace; font-size: 0.8rem; max-height: 200px; overflow-y: auto; display: none; z-index: 150; border-top: 2px solid #00ff00;">
+        <div style="margin-bottom: 0.5rem; font-weight: bold;">🐛 DEBUG INFO</div>
+        <div>User ID: <span id="debugUserId">—</span></div>
+        <div>Firebase: <span id="debugFirebase">—</span></div>
+        <div>Local Entries: <span id="debugLocal">—</span></div>
+        <div>Cloud Entries: <span id="debugCloud">—</span></div>
+        <div>Status: <span id="debugStatus">—</span></div>
+        <div style="margin-top: 0.5rem; font-size: 0.7rem; color: #aaa;">Tap 3 times on header to toggle debug panel</div>
+    </div>
+
+    <!-- Firebase SDK - Compat version (easier) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+
+    <script>
+        // ========== FIREBASE CONFIGURATION ==========
+        const firebaseConfig = {
+            apiKey: "AIzaSyAtgu0H9O1pj3abAOHUpM6qdrIGzw9WRYc",
+            authDomain: "angry-bird-2776f.firebaseapp.com",
+            databaseURL: "https://angry-bird-2776f-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "angry-bird-2776f",
+            storageBucket: "angry-bird-2776f.firebasestorage.app",
+            messagingSenderId: "563008054269",
+            appId: "1:563008054269:web:6d1c0694f0e77af1b42f94"
+        };
+
+        let db;
+        let isOnline = false;
+        let currentUserId = 'shared-user'; // Use fixed ID for shared database
+
+        async function initializeFirebase() {
+            console.log('🔄 Initializing Firebase...');
+            try {
+                // Initialize Firebase
+                firebase.initializeApp(firebaseConfig);
+                console.log('✅ Firebase App initialized');
+                
+                db = firebase.database();
+                console.log('✅ Database ready');
+
+                // Check connection status
+                db.ref('.info/connected').on('value', (snap) => {
+                    if (snap.val() === true) {
+                        console.log('🟢 Firebase database connected');
+                        isOnline = true;
+                        updateDebugInfo();
+                    } else {
+                        console.log('🔴 Firebase database disconnected');
+                        isOnline = false;
+                        updateDebugInfo();
+                    }
+                });
+
+                console.log('✅ Firebase fully initialized!');
+                return true;
+
+            } catch (error) {
+                console.error('❌ Firebase error:', error.message);
+                showToast('Firebase error: ' + error.message);
+                return false;
+            }
+        }
+
+        // Initialize Firebase when page loads
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeFirebase);
+        } else {
+            initializeFirebase();
+        }
+
+        // ========== STATE MANAGEMENT ==========
+        let selectedFeeling = null;
+        let entries = [];
+        let editingEntryId = null;
+        
+        function generateUserId() {
+            return 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // ========== INITIALIZATION ==========
+        window.addEventListener('load', async () => {
+            console.log('📱 App loading...');
+            setDefaultDateTime();
+            setupDebugPanel();
+            registerServiceWorker();
+            loadCustomOptions();  // Load saved custom options into dropdowns
+            
+            // Initialize Firebase
+            const fbReady = await initializeFirebase();
+            
+            // Wait a moment for Firebase to establish connection
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            if (fbReady) {
+                console.log('🟢 Firebase ready, loading data...');
+                console.log('Connection status before load:', isOnline);
+                loadEntries();
+            } else {
+                console.log('❌ Firebase failed to initialize');
+                showToast('Cannot connect to Firebase. Make sure you have internet.');
+            }
+            
+            // Log diagnostics
+            setTimeout(() => {
+                console.log('=== ANGRY BIRD DIAGNOSTICS ===');
+                console.log('User ID:', currentUserId);
+                console.log('Firebase Project:', firebaseConfig.projectId);
+                console.log('Is Online:', isOnline);
+                console.log('DB Available:', !!db);
+                console.log('=== END DIAGNOSTICS ===');
+            }, 500);
+        });
+
+        // Service Worker Registration
+        function registerServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('SW registered'))
+                    .catch(err => console.log('SW registration failed:', err));
+            }
+        }
+
+        // ========== DEBUG PANEL ==========
+        let debugTaps = 0;
+        function setupDebugPanel() {
+            // Find the logo/header image or fallback to header element
+            const headerElement = document.querySelector('.header img') || document.querySelector('.header');
+            
+            if (headerElement) {
+                headerElement.addEventListener('click', () => {
+                    debugTaps++;
+                    if (debugTaps === 3) {
+                        const panel = document.getElementById('debugPanel');
+                        if (panel) {
+                            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+                            debugTaps = 0;
+                            updateDebugInfo();
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateDebugInfo() {
+            const debugUserId = document.getElementById('debugUserId');
+            const debugFirebase = document.getElementById('debugFirebase');
+            const debugLocal = document.getElementById('debugLocal');
+            const debugCloud = document.getElementById('debugCloud');
+            const debugStatus = document.getElementById('debugStatus');
+            
+            if (debugUserId) debugUserId.textContent = currentUserId;
+            if (debugFirebase) debugFirebase.textContent = isOnline ? '🟢 Connected' : '🔴 Offline';
+            if (debugLocal) debugLocal.textContent = 'N/A (Cloud)';
+            if (debugCloud) debugCloud.textContent = entries.length;
+            if (debugStatus) debugStatus.textContent = db ? '✅ Online Mode' : '❌ Offline';
+        }
+
+        // ========== DATETIME ==========
+        function setDefaultDateTime() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const localDate = new Date(now.getTime() - offset * 60000);
+            document.getElementById('entryDate').value = localDate.toISOString().slice(0, 16);
+        }
+
+        // ========== LOAD CUSTOM OPTIONS INTO DROPDOWNS ==========
+        function loadCustomOptions() {
+            // Load custom root causes
+            const rootCauseOptions = JSON.parse(localStorage.getItem('rootCauseOptions') || '[]');
+            const rootCauseSelect = document.getElementById('entryRootCause');
+            
+            rootCauseOptions.forEach(option => {
+                if (!Array.from(rootCauseSelect.options).some(opt => opt.value === option)) {
+                    const optionElement = document.createElement('option');
+                    optionElement.value = option;
+                    optionElement.textContent = '⭐ ' + option;
+                    // Insert before "Add custom" option
+                    rootCauseSelect.insertBefore(optionElement, rootCauseSelect.querySelector('option[value="Add custom"]'));
+                }
+            });
+
+            // Load custom solutions
+            const solutionOptions = JSON.parse(localStorage.getItem('solutionOptions') || '[]');
+            const solutionSelect = document.getElementById('entrySolution');
+            
+            solutionOptions.forEach(option => {
+                if (!Array.from(solutionSelect.options).some(opt => opt.value === option)) {
+                    const optionElement = document.createElement('option');
+                    optionElement.value = option;
+                    optionElement.textContent = '⭐ ' + option;
+                    // Insert before "Add custom" option
+                    solutionSelect.insertBefore(optionElement, solutionSelect.querySelector('option[value="Add custom"]'));
+                }
+            });
+
+            console.log('✅ Custom options loaded into dropdowns');
+        }
+
+        // ========== LOCATION DROPDOWN HANDLER ==========
+        document.getElementById('entryLocation').addEventListener('change', function() {
+            const otherLocationGroup = document.getElementById('otherLocationGroup');
+            if (this.value === 'Other') {
+                otherLocationGroup.style.display = 'block';
+            } else {
+                otherLocationGroup.style.display = 'none';
+                document.getElementById('entryOtherLocation').value = '';
+            }
+        });
+
+        // ========== TAB NAVIGATION ==========
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.dataset.tab;
+                switchTab(tabName);
+            });
+        });
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.closest('.tab-btn').classList.add('active');
+
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            } else if (tabName === 'entry') {
+                document.getElementById('fab').classList.remove('show');
+            } else if (tabName === 'history') {
+                updateHistory();
+                document.getElementById('fab').classList.remove('show');
+            }
+        }
+
+        // ========== FAB BUTTON ==========
+        document.getElementById('fab').addEventListener('click', () => {
+            switchTab('entry');
+            document.querySelector('[data-tab="entry"]').click();
+            document.getElementById('fab').classList.remove('show');
+        });
+
+        // Show FAB only on dashboard
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.dataset.tab;
+                const fab = document.getElementById('fab');
+                if (tabName === 'dashboard') {
+                    fab.classList.add('show');
+                } else {
+                    fab.classList.remove('show');
+                }
+            });
+        });
+
+        // ========== FORM SUBMISSION ==========
+        document.getElementById('submitBtn').addEventListener('click', saveEntry);
+        document.getElementById('cancelEditBtn').addEventListener('click', cancelEdit);
+
+        function saveEntry() {
+            const feeling = document.getElementById('entryFeeling').value;
+            const date = document.getElementById('entryDate').value;
+            const person = document.getElementById('entryPerson').value.trim();
+            let location = document.getElementById('entryLocation').value;
+            
+            // If location is "Other", use custom location
+            if (location === 'Other') {
+                location = document.getElementById('entryOtherLocation').value.trim();
+                if (!location) {
+                    showToast('Please specify the location');
+                    return;
+                }
+            }
+            
+            // Handle Root Cause - can be custom or selected
+            let rootCause = document.getElementById('entryRootCause').value;
+            if (rootCause === 'Add custom' || document.getElementById('rootCauseCustom').value.trim()) {
+                rootCause = document.getElementById('rootCauseCustom').value.trim();
+                if (!rootCause) {
+                    showToast('Please enter a root cause');
+                    return;
+                }
+                // Add custom to options for future use
+                addCustomOption('rootCauseOptions', rootCause);
+            }
+            rootCause = rootCause.trim();
+
+            // Handle Solution - can be custom or selected
+            let solution = document.getElementById('entrySolution').value;
+            if (solution === 'Add custom' || document.getElementById('solutionCustom').value.trim()) {
+                solution = document.getElementById('solutionCustom').value.trim();
+                if (!solution) {
+                    showToast('Please enter a solution');
+                    return;
+                }
+                // Add custom to options for future use
+                addCustomOption('solutionOptions', solution);
+            }
+            solution = solution.trim();
+
+            const comments = document.getElementById('entryComments').value.trim();
+
+            if (!feeling || !date || !person || !location || !rootCause || !solution) {
+                showToast('Please fill all required fields');
+                return;
+            }
+
+            const entry = {
+                id: editingEntryId || Date.now().toString(),
+                feeling: feeling,
+                date: date,
+                person: person,
+                location: location,
+                rootCause: rootCause,
+                solution: solution,
+                comments: comments,
+                timestamp: editingEntryId ? Date.now() : Date.now()
+            };
+
+            console.log('💾 Saving entry:', entry);
+
+            if (!db) {
+                console.error('❌ Firebase database not initialized');
+                showToast('Database not ready. Cannot save.');
+                return;
+            }
+
+            const path = `users/${currentUserId}/entries/${entry.id}`;
+            console.log('📍 Saving to:', path);
+
+            db.ref(path).set(entry)
+                .then(() => {
+                    console.log('✅ Entry saved to Firebase:', entry.id);
+                    clearForm();
+                    editingEntryId = null;
+                    showToast(editingEntryId ? 'Entry updated! ✏️' : 'Entry saved! 🎉');
+                    setTimeout(() => {
+                        loadEntries();
+                        updateDashboard();
+                    }, 500);
+                })
+                .catch((err) => {
+                    console.error('❌ Save error:', err.message);
+                    showToast('Error saving: ' + err.message);
+                });
+        }
+
+        function cancelEdit() {
+            editingEntryId = null;
+            clearForm();
+            document.getElementById('entryFormTitle').textContent = 'Log Your Emotion';
+            document.getElementById('submitBtn').textContent = 'Save Entry';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        function editEntry(id) {
+            const entry = entries.find(e => e.id === id);
+            if (!entry) return;
+
+            editingEntryId = id;
+            document.getElementById('entryFormTitle').textContent = 'Edit Entry';
+            document.getElementById('submitBtn').textContent = 'Update Entry';
+            document.getElementById('cancelEditBtn').style.display = 'block';
+
+            document.getElementById('entryFeeling').value = entry.feeling;
+            document.getElementById('entryDate').value = entry.date;
+            document.getElementById('entryPerson').value = entry.person || '';
+            
+            if (entry.location === 'Kilpauk' || entry.location === 'Krishnapuram' || entry.location === 'ManavalaNagar') {
+                document.getElementById('entryLocation').value = entry.location;
+                document.getElementById('otherLocationGroup').style.display = 'none';
+            } else {
+                document.getElementById('entryLocation').value = 'Other';
+                document.getElementById('entryOtherLocation').value = entry.location;
+                document.getElementById('otherLocationGroup').style.display = 'block';
+            }
+            
+            // Set root cause - if it's a standard option, use dropdown; otherwise hide and keep custom
+            const standardRootCauses = ['Work stress', 'Family issue', 'Health concern', 'Relationship problem', 'Financial worry', 'Personal conflict', 'Miscommunication', 'Lack of sleep'];
+            if (standardRootCauses.includes(entry.rootCause)) {
+                document.getElementById('entryRootCause').value = entry.rootCause;
+                document.getElementById('rootCauseCustomGroup').style.display = 'none';
+            } else {
+                document.getElementById('entryRootCause').value = 'Add custom';
+                document.getElementById('rootCauseCustom').value = entry.rootCause;
+                document.getElementById('rootCauseCustomGroup').style.display = 'block';
+            }
+
+            // Set solution - if it's a standard option, use dropdown; otherwise hide and keep custom
+            const standardSolutions = ['Take a break', 'Talk to someone', 'Exercise', 'Meditation', 'Write it down', 'Take deep breaths', 'Do something enjoyable', 'Sleep it off', 'Seek professional help'];
+            if (standardSolutions.includes(entry.solution)) {
+                document.getElementById('entrySolution').value = entry.solution;
+                document.getElementById('solutionCustomGroup').style.display = 'none';
+            } else {
+                document.getElementById('entrySolution').value = 'Add custom';
+                document.getElementById('solutionCustom').value = entry.solution;
+                document.getElementById('solutionCustomGroup').style.display = 'block';
+            }
+
+            document.getElementById('entryComments').value = entry.comments || '';
+
+            switchTab('entry');
+            document.querySelector('[data-tab="entry"]').click();
+            window.scrollTo(0, 0);
+        }
+
+        function saveToLocalStorage(entry) {
+            // Not used in online mode, but kept for compatibility
+            const stored = JSON.parse(localStorage.getItem('angryBirdEntries') || '[]');
+            stored.push(entry);
+            localStorage.setItem('angryBirdEntries', JSON.stringify(stored));
+        }
+
+        function clearForm() {
+            document.getElementById('entryFeeling').value = '';
+            document.getElementById('entryDate').value = new Date().toISOString().slice(0, 16);
+            document.getElementById('entryPerson').value = '';
+            document.getElementById('entryLocation').value = '';
+            document.getElementById('entryOtherLocation').value = '';
+            document.getElementById('otherLocationGroup').style.display = 'none';
+            document.getElementById('entryRootCause').value = '';
+            document.getElementById('rootCauseCustom').value = '';
+            document.getElementById('rootCauseCustomGroup').style.display = 'none';
+            document.getElementById('entrySolution').value = '';
+            document.getElementById('solutionCustom').value = '';
+            document.getElementById('solutionCustomGroup').style.display = 'none';
+            document.getElementById('entryComments').value = '';
+        }
+
+        // ========== CUSTOM OPTIONS MANAGEMENT ==========
+        function toggleRootCauseCustom() {
+            const customGroup = document.getElementById('rootCauseCustomGroup');
+            customGroup.style.display = customGroup.style.display === 'none' ? 'block' : 'none';
+            if (customGroup.style.display === 'block') {
+                document.getElementById('rootCauseCustom').focus();
+            }
+        }
+
+        function toggleSolutionCustom() {
+            const customGroup = document.getElementById('solutionCustomGroup');
+            customGroup.style.display = customGroup.style.display === 'none' ? 'block' : 'none';
+            if (customGroup.style.display === 'block') {
+                document.getElementById('solutionCustom').focus();
+            }
+        }
+
+        function addCustomOption(storageKey, value) {
+            if (!value || value.trim() === '') return;
+            
+            // Get existing options from localStorage
+            let options = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            
+            // Add if not already exists
+            if (!options.includes(value)) {
+                options.push(value);
+                localStorage.setItem(storageKey, JSON.stringify(options));
+                console.log(`✅ Added custom ${storageKey}:`, value);
+                
+                // Also add to dropdown immediately
+                if (storageKey === 'rootCauseOptions') {
+                    const rootCauseSelect = document.getElementById('entryRootCause');
+                    // Check if not already in dropdown
+                    if (!Array.from(rootCauseSelect.options).some(opt => opt.value === value)) {
+                        const optionElement = document.createElement('option');
+                        optionElement.value = value;
+                        optionElement.textContent = '⭐ ' + value;
+                        rootCauseSelect.insertBefore(optionElement, rootCauseSelect.querySelector('option[value="Add custom"]'));
+                        console.log('✅ Added to Root Cause dropdown:', value);
+                    }
+                } else if (storageKey === 'solutionOptions') {
+                    const solutionSelect = document.getElementById('entrySolution');
+                    // Check if not already in dropdown
+                    if (!Array.from(solutionSelect.options).some(opt => opt.value === value)) {
+                        const optionElement = document.createElement('option');
+                        optionElement.value = value;
+                        optionElement.textContent = '⭐ ' + value;
+                        solutionSelect.insertBefore(optionElement, solutionSelect.querySelector('option[value="Add custom"]'));
+                        console.log('✅ Added to Solution dropdown:', value);
+                    }
+                }
+            }
+        }
+
+        // ========== DATA LOADING ==========
+        function loadEntries() {
+            console.log('📥 Loading entries from Firebase...');
+            console.log('Current User ID:', currentUserId);
+            console.log('Is Online:', isOnline);
+            console.log('DB Available:', !!db);
+
+            if (!db) {
+                console.log('⚠️ Firebase database not initialized');
+                entries = [];
+                updateDashboard();
+                updateHistory();
+                return;
+            }
+
+            const path = `users/${currentUserId}/entries`;
+            console.log('📍 Loading from path:', path);
+            console.log('Full URL would be:', `https://angry-bird-2776f-default-rtdb.asia-southeast1.firebasedatabase.app/${path}.json`);
+
+            db.ref(path).on('value', (snap) => {
+                console.log('📦 Firebase snapshot received');
+                console.log('Snapshot exists:', snap.exists());
+                console.log('Raw snapshot val:', snap.val());
+                
+                const firebaseEntries = [];
+                snap.forEach(child => {
+                    console.log('Processing entry:', child.key, '→', child.val());
+                    firebaseEntries.push(child.val());
+                });
+                console.log('✅ Total entries loaded:', firebaseEntries.length);
+                console.log('Entries array:', firebaseEntries);
+                
+                entries = firebaseEntries.sort((a, b) => b.timestamp - a.timestamp);
+                console.log('Sorted entries:', entries);
+                
+                updateDashboard();
+                updateHistory();
+                updateDebugInfo();
+            }, (error) => {
+                console.error('❌ Load error:', error.message);
+                console.error('Error code:', error.code);
+                showToast('Error loading entries: ' + error.message);
+            });
+        }
+
+        // ========== DASHBOARD UPDATE ==========
+        function updateDashboard() {
+            console.log('📊 Updating dashboard with', entries.length, 'entries');
+            
+            const dashboardHtml = `
+                <div style="max-width: 1000px; margin: 0 auto; padding: 1rem;">
+                    <h2 style="font-family: 'Fredoka', sans-serif; margin-bottom: 2rem; font-size: 1.8rem; color: var(--primary);">📊 Your Insights</h2>
+                    
+                    ${entries.length === 0 ? `
+                        <div class="empty-state">
+                            <div class="empty-icon">📊</div>
+                            <div class="empty-text">No data yet</div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);">Log some emotions to see your insights</div>
+                        </div>
+                    ` : `
+                        <!-- Feeling Distribution - Donut Chart -->
+                        <div class="insight-section" style="margin-bottom: 2rem;">
+                            <h3 style="font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; color: var(--primary); font-size: 1.2rem;">😊 Feeling Distribution</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center;">
+                                <div id="feelingChart"></div>
+                                <div id="feelingLegend" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Location Distribution - Horizontal Bars -->
+                        <div class="insight-section" style="margin-bottom: 2rem;">
+                            <h3 style="font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; color: var(--primary); font-size: 1.2rem;">📍 Where You Feel Most</h3>
+                            <div id="locationChart" style="display: flex; flex-direction: column; gap: 1.2rem;"></div>
+                        </div>
+
+                        <!-- Root Causes - Horizontal Bar Chart -->
+                        <div class="insight-section" style="margin-bottom: 2rem;">
+                            <h3 style="font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; color: var(--primary); font-size: 1.2rem;">⚡ Common Root Causes</h3>
+                            <div id="causeChart" style="display: flex; flex-direction: column; gap: 1.2rem;"></div>
+                        </div>
+
+                        <!-- Solutions - Horizontal Bar Chart -->
+                        <div class="insight-section" style="margin-bottom: 2rem;">
+                            <h3 style="font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; color: var(--primary); font-size: 1.2rem;">✅ Effective Solutions</h3>
+                            <div id="solutionChart" style="display: flex; flex-direction: column; gap: 1.2rem;"></div>
+                        </div>
+                    `}
+                </div>
+            `;
+
+            document.getElementById('dashboard').innerHTML = dashboardHtml;
+
+            if (entries.length === 0) return;
+
+            // Calculate statistics
+            const feelingCounts = {};
+            const locationCounts = {};
+            const causeCounts = {};
+            const solutionCounts = {};
+
+            entries.forEach(e => {
+                feelingCounts[e.feeling] = (feelingCounts[e.feeling] || 0) + 1;
+                locationCounts[e.location] = (locationCounts[e.location] || 0) + 1;
+                
+                const cause = e.rootCause.substring(0, 30);
+                causeCounts[cause] = (causeCounts[cause] || 0) + 1;
+                
+                const solution = e.solution.substring(0, 30);
+                solutionCounts[solution] = (solutionCounts[solution] || 0) + 1;
+            });
+
+            const feelingEmoji = {
+                'Happy': '😊', 'Fun': '🎉', 'Peaceful': '🧘', 'Joy': '✨',
+                'Frustrated': '😤', 'Angry': '😠', 'Stressed': '😟'
+            };
+
+            const rainbowColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B739', '#52C41A'];
+
+            // 1. FEELING DISTRIBUTION - DONUT CHART
+            const feelingArray = Object.entries(feelingCounts).sort((a, b) => b[1] - a[1]);
+            const feelingTotal = feelingArray.reduce((sum, [_, count]) => sum + count, 0);
+            
+            let currentAngle = 0;
+            let donutSvg = `<svg viewBox="0 0 200 200" style="width: 200px; height: 200px; filter: drop-shadow(0 4px 12px rgba(27, 122, 107, 0.2));">`;
+            
+            feelingArray.forEach(([feeling, count], idx) => {
+                const percentage = count / feelingTotal;
+                const sliceAngle = percentage * 360;
+                const radius = 80;
+                const innerRadius = 50;
+                
+                const startAngle = currentAngle;
+                const endAngle = currentAngle + sliceAngle;
+                
+                const startRad = (startAngle - 90) * Math.PI / 180;
+                const endRad = (endAngle - 90) * Math.PI / 180;
+                
+                const x1 = 100 + radius * Math.cos(startRad);
+                const y1 = 100 + radius * Math.sin(startRad);
+                const x2 = 100 + radius * Math.cos(endRad);
+                const y2 = 100 + radius * Math.sin(endRad);
+                
+                const ix1 = 100 + innerRadius * Math.cos(startRad);
+                const iy1 = 100 + innerRadius * Math.sin(startRad);
+                const ix2 = 100 + innerRadius * Math.cos(endRad);
+                const iy2 = 100 + innerRadius * Math.sin(endRad);
+                
+                const largeArc = sliceAngle > 180 ? 1 : 0;
+                
+                const path = `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix1} ${iy1} Z`;
+                
+                donutSvg += `<path d="${path}" fill="${rainbowColors[idx % rainbowColors.length]}" opacity="0.85" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); transition: opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.85'"/>`;
+                
+                currentAngle = endAngle;
+            });
+            
+            donutSvg += `<circle cx="100" cy="100" r="40" fill="white"/></svg>`;
+            document.getElementById('feelingChart').innerHTML = donutSvg;
+
+            // Legend for feelings
+            let legendHtml = '';
+            feelingArray.forEach(([feeling, count], idx) => {
+                const percentage = ((count / feelingTotal) * 100).toFixed(1);
+                legendHtml += `
+                    <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem; border-radius: 8px; background: rgba(0,0,0,0.02);">
+                        <div style="width: 20px; height: 20px; border-radius: 4px; background: ${rainbowColors[idx % rainbowColors.length]}; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"></div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600; color: var(--text-primary);">${feelingEmoji[feeling] || '😐'} ${feeling}</div>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">${count} entries • ${percentage}%</div>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('feelingLegend').innerHTML = legendHtml;
+
+            // 2. LOCATION DISTRIBUTION - HORIZONTAL BARS
+            const locationArray = Object.entries(locationCounts).sort((a, b) => b[1] - a[1]);
+            const maxLocation = Math.max(...locationArray.map(([_, count]) => count), 1);
+            
+            let locationHtml = '';
+            locationArray.forEach(([location, count], idx) => {
+                const percentage = (count / maxLocation) * 100;
+                const color = rainbowColors[idx % rainbowColors.length];
+                locationHtml += `
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="width: 90px; font-weight: 600; color: var(--primary);">📍 ${location}</div>
+                        <div style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Frequency</span>
+                                <span style="font-weight: 600; color: ${color};">${count}</span>
+                            </div>
+                            <div style="background: #e8f5f1; height: 10px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);">
+                                <div style="background: linear-gradient(90deg, ${color}, ${rainbowColors[(idx+1) % rainbowColors.length]}); height: 100%; width: ${percentage}%; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('locationChart').innerHTML = locationHtml;
+
+            // 3. ROOT CAUSES - HORIZONTAL BAR CHART
+            const causeArray = Object.entries(causeCounts)
+                .sort((a, b) => b[1] - a[1]);
+            
+            const maxCause = Math.max(...causeArray.map(([_, count]) => count), 1);
+            
+            let causeHtml = '';
+            causeArray.forEach(([cause, count], idx) => {
+                const percentage = (count / maxCause) * 100;
+                const color = rainbowColors[idx % rainbowColors.length];
+                causeHtml += `
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="width: 120px; font-weight: 600; color: var(--primary); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">⚡ ${cause.substring(0, 20)}</div>
+                        <div style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Frequency</span>
+                                <span style="font-weight: 600; color: ${color};">${count}</span>
+                            </div>
+                            <div style="background: #e8f5f1; height: 12px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);">
+                                <div style="background: linear-gradient(90deg, ${color}, ${rainbowColors[(idx+1) % rainbowColors.length]}); height: 100%; width: ${percentage}%; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('causeChart').innerHTML = causeHtml;
+
+            // 4. SOLUTIONS - HORIZONTAL BAR CHART
+            const solutionArray = Object.entries(solutionCounts)
+                .sort((a, b) => b[1] - a[1]);
+            
+            const maxSolution = Math.max(...solutionArray.map(([_, count]) => count), 1);
+            
+            let solutionHtml = '';
+            solutionArray.forEach(([solution, count], idx) => {
+                const percentage = (count / maxSolution) * 100;
+                const color = rainbowColors[idx % rainbowColors.length];
+                solutionHtml += `
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="width: 120px; font-weight: 600; color: var(--primary); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">✅ ${solution.substring(0, 20)}</div>
+                        <div style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Frequency</span>
+                                <span style="font-weight: 600; color: ${color};">${count}</span>
+                            </div>
+                            <div style="background: #e8f5f1; height: 12px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);">
+                                <div style="background: linear-gradient(90deg, ${color}, ${rainbowColors[(idx+1) % rainbowColors.length]}); height: 100%; width: ${percentage}%; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('solutionChart').innerHTML = solutionHtml;
+
+            console.log('✅ Dashboard updated with beautiful charts');
+        }
+
+        // ========== HISTORY UPDATE ==========
+        function updateHistory() {
+            console.log('📖 Updating history with', entries.length, 'entries');
+            
+            const historyList = document.getElementById('historyList');
+            
+            if (entries.length === 0) {
+                console.log('No entries to display');
+                historyList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📚</div>
+                        <div class="empty-text">No entries yet</div>
+                        <div style="font-size: 0.9rem; color: var(--text-secondary);">Start logging your emotions to see them here</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const feelingEmoji = {
+                'Happy': '😊',
+                'Fun': '🎉',
+                'Peaceful': '🧘',
+                'Joy': '✨',
+                'Frustrated': '😤',
+                'Angry': '😠',
+                'Stressed': '😟'
+            };
+
+            const html = entries.map(entry => {
+                const entryDate = new Date(entry.date);
+                const formattedDate = entryDate.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const emoji = feelingEmoji[entry.feeling] || '😐';
+
+                return `
+                    <div class="history-card">
+                        <div class="history-header">
+                            <div>
+                                <span class="emotion-badge">${emoji}</span>
+                                <span class="history-date">${formattedDate}</span>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="edit-btn" onclick="editEntry('${entry.id}')">Edit</button>
+                                <button class="delete-btn" onclick="deleteEntry('${entry.id}')">Delete</button>
+                            </div>
+                        </div>
+                        <div class="history-detail">
+                            <span class="history-label">Feeling:</span> ${entry.feeling}
+                        </div>
+                        <div class="history-detail">
+                            <span class="history-label">Person:</span> ${entry.person || '-'}
+                        </div>
+                        <div class="history-detail">
+                            <span class="history-label">Location:</span> ${entry.location}
+                        </div>
+                        <div class="history-detail">
+                            <span class="history-label">Cause:</span> ${entry.rootCause}
+                        </div>
+                        <div class="history-detail">
+                            <span class="history-label">Solution:</span> ${entry.solution}
+                        </div>
+                        ${entry.comments ? `<div class="history-detail" style="background: rgba(75, 184, 170, 0.1); padding: 0.75rem; border-radius: 6px; margin-top: 0.5rem;"><span class="history-label">💬 Comments:</span> ${entry.comments}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+            
+            historyList.innerHTML = html;
+            console.log('✅ History updated');
+        }
+
+        // ========== DELETE ENTRY ==========
+        function deleteEntry(entryId) {
+            if (!confirm('Delete this entry?')) return;
+
+            console.log('🗑️ Deleting entry:', entryId);
+
+            if (!db) {
+                console.error('❌ Firebase database not initialized');
+                showToast('Database not ready. Cannot delete.');
+                return;
+            }
+
+            const path = `users/${currentUserId}/entries/${entryId}`;
+            console.log('📍 Deleting from:', path);
+
+            db.ref(path).remove()
+                .then(() => {
+                    console.log('✅ Entry deleted from Firebase');
+                    loadEntries();
+                    showToast('Entry deleted');
+                })
+                .catch((err) => {
+                    console.error('❌ Delete error:', err.message);
+                    showToast('Error deleting: ' + err.message);
+                });
+        }
+
+        // ========== TOAST NOTIFICATION ==========
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
