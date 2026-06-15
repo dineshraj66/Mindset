@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#1b7a6b">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://angry-bird-2776f.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com https://127.0.0.1:* http://127.0.0.1:*; frame-src https://www.gstatic.com; object-src 'none';">
     <meta name="description" content="Mindset - Track and manage your emotions with real-time cloud sync">
     
     <!-- PWA Meta Tags -->
@@ -810,13 +809,23 @@
             // Initialize Firebase
             const fbReady = await initializeFirebase();
             
-            // Wait a moment for Firebase to establish connection
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            // Wait for Firebase to establish connection (up to 3 seconds)
+            let waitTime = 0;
+            while (!isOnline && waitTime < 3000) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                waitTime += 100;
+                console.log('⏳ Waiting for Firebase connection... (' + waitTime + 'ms)');
+            }
             
             if (fbReady) {
                 console.log('🟢 Firebase ready, loading data...');
                 console.log('Connection status before load:', isOnline);
-                loadEntries();
+                if (isOnline) {
+                    loadEntries();
+                } else {
+                    console.log('⚠️ Firebase not connected yet, retrying...');
+                    setTimeout(() => loadEntries(), 500);
+                }
             } else {
                 console.log('❌ Firebase failed to initialize');
                 showToast('Cannot connect to Firebase. Make sure you have internet.');
@@ -824,13 +833,14 @@
             
             // Log diagnostics
             setTimeout(() => {
-                console.log('=== ANGRY BIRD DIAGNOSTICS ===');
+                console.log('=== MINDSET DIAGNOSTICS ===');
                 console.log('User ID:', currentUserId);
                 console.log('Firebase Project:', firebaseConfig.projectId);
                 console.log('Is Online:', isOnline);
                 console.log('DB Available:', !!db);
+                console.log('Entries loaded:', entries.length);
                 console.log('=== END DIAGNOSTICS ===');
-            }, 500);
+            }, 1000);
         });
 
         // Service Worker Registration
@@ -1206,11 +1216,10 @@
         function loadEntries() {
             console.log('📥 Loading entries from Firebase...');
             console.log('Current User ID:', currentUserId);
-            console.log('Is Online:', isOnline);
             console.log('DB Available:', !!db);
 
             if (!db) {
-                console.log('⚠️ Firebase database not initialized');
+                console.log('⚠️ Firebase database not initialized, cannot load');
                 entries = [];
                 updateDashboard();
                 updateHistory();
@@ -1219,32 +1228,69 @@
 
             const path = `users/${currentUserId}/entries`;
             console.log('📍 Loading from path:', path);
-            console.log('Full URL would be:', `https://angry-bird-2776f-default-rtdb.asia-southeast1.firebasedatabase.app/${path}.json`);
 
-            db.ref(path).on('value', (snap) => {
-                console.log('📦 Firebase snapshot received');
-                console.log('Snapshot exists:', snap.exists());
-                console.log('Raw snapshot val:', snap.val());
-                
-                const firebaseEntries = [];
-                snap.forEach(child => {
-                    console.log('Processing entry:', child.key, '→', child.val());
-                    firebaseEntries.push(child.val());
+            // Use once() with proper promise handling
+            db.ref(path).once('value')
+                .then((snap) => {
+                    console.log('📦 Firebase snapshot received');
+                    console.log('Snapshot exists:', snap.exists());
+                    
+                    let firebaseEntries = [];
+                    const rawData = snap.val();
+                    
+                    console.log('Raw data:', rawData);
+                    console.log('Data type:', typeof rawData);
+                    
+                    // Check if data exists and is an object
+                    if (rawData !== null && typeof rawData === 'object' && Object.keys(rawData).length > 0) {
+                        console.log('✅ Found data, processing...');
+                        
+                        // Convert Firebase object to array
+                        Object.keys(rawData).forEach(key => {
+                            try {
+                                const entry = rawData[key];
+                                if (entry && typeof entry === 'object') {
+                                    console.log('✅ Processing entry ID:', key, entry);
+                                    firebaseEntries.push(entry);
+                                }
+                            } catch (e) {
+                                console.error('❌ Error processing entry:', e);
+                            }
+                        });
+                    } else {
+                        console.log('⚠️ No data or empty object');
+                    }
+                    
+                    console.log('📊 Total entries found:', firebaseEntries.length);
+                    
+                    // Sort entries
+                    if (firebaseEntries.length > 0) {
+                        entries = firebaseEntries.sort((a, b) => {
+                            const timeA = a.timestamp || parseInt(a.id) || 0;
+                            const timeB = b.timestamp || parseInt(b.id) || 0;
+                            return timeB - timeA;
+                        });
+                        console.log('✅ Entries sorted, total:', entries.length);
+                    } else {
+                        entries = [];
+                    }
+                    
+                    // Update UI
+                    console.log('📖 Updating history with', entries.length, 'entries');
+                    updateDashboard();
+                    updateHistory();
+                    updateDebugInfo();
+                    
+                    return entries.length;
+                })
+                .catch((error) => {
+                    console.error('❌ Firebase read error:', error.message);
+                    console.error('Error code:', error.code);
+                    entries = [];
+                    updateDashboard();
+                    updateHistory();
+                    showToast('Error loading entries: ' + error.message);
                 });
-                console.log('✅ Total entries loaded:', firebaseEntries.length);
-                console.log('Entries array:', firebaseEntries);
-                
-                entries = firebaseEntries.sort((a, b) => b.timestamp - a.timestamp);
-                console.log('Sorted entries:', entries);
-                
-                updateDashboard();
-                updateHistory();
-                updateDebugInfo();
-            }, (error) => {
-                console.error('❌ Load error:', error.message);
-                console.error('Error code:', error.code);
-                showToast('Error loading entries: ' + error.message);
-            });
         }
 
         // ========== DASHBOARD UPDATE ==========
